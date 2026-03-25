@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and progress data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "currentModule": { "type": "integer", "description": "The module number the user is currently on" },
+        "completedModules": { "type": "array", "items": { "type": "integer" } },
+        "scores": {
+          "type": "object",
+          "description": "Average scores per category",
+          "properties": {
+            "grammar": { "type": "number" },
+            "vocabulary": { "type": "number" },
+            "listening": { "type": "number" },
+            "speaking": { "type": "number" },
+            "writing": { "type": "number" }
+          }
+        },
+        "weakAreas": { "type": "array", "items": { "type": "string" } },
+        "lastActive": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "currentModule"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "A record of a user's quiz attempt",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "moduleId": { "type": "integer" },
+        "score": { "type": "number" },
+        "categoryScores": {
+          "type": "object",
+          "properties": {
+            "grammar": { "type": "number" },
+            "vocabulary": { "type": "number" },
+            "listening": { "type": "number" },
+            "speaking": { "type": "number" },
+            "writing": { "type": "number" }
+          }
+        },
+        "mistakes": { "type": "array", "items": { "type": "string" } },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "moduleId", "score", "timestamp"]
+    },
+    "ModuleContent": {
+      "title": "ModuleContent",
+      "description": "Content for a learning module",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "title": { "type": "string" },
+        "lessons": { "type": "array", "items": { "type": "object" } },
+        "exercises": { "type": "array", "items": { "type": "object" } },
+        "quiz": { "type": "object" },
+        "isPersonalized": { "type": "boolean" }
+      },
+      "required": ["id", "title"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile documents"
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": "QuizAttempt",
+      "description": "Quiz attempt records"
+    },
+    "/modules/{moduleId}": {
+      "schema": "ModuleContent",
+      "description": "Fixed module content"
+    },
+    "/userModules/{uid}/personalized/{moduleId}": {
+      "schema": "ModuleContent",
+      "description": "Personalized modules for specific users"
+    }
+  }
+}

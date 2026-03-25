@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - currentModule: int (required)
+    //   - completedModules: list
+    //   - scores: map
+    //   - weakAreas: list
+    //   - lastActive: string (timestamp)
+    //
+    // Collection: quizAttempts
+    // Document ID: {attemptId}
+    // Fields:
+    //   - uid: string (required)
+    //   - moduleId: int (required)
+    //   - score: number (required)
+    //   - categoryScores: map
+    //   - mistakes: list
+    //   - timestamp: string (timestamp)
+    //
+    // Collection: modules
+    // Document ID: {moduleId}
+    // Fields:
+    //   - id: int (required)
+    //   - title: string (required)
+    //   - lessons: list
+    //   - exercises: list
+    //   - quiz: map
+    //   - isPersonalized: bool
+    //
+    // Collection: userModules/{uid}/personalized
+    // Document ID: {moduleId}
+    // Fields:
+    //   - id: int (required)
+    //   - title: string (required)
+    //   - lessons: list
+    //   - exercises: list
+    //   - quiz: map
+    //   - isPersonalized: bool
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.email == "coldermoth@gmail.com");
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() < 128 &&
+             data.email is string && data.email.size() < 256 && isValidEmail(data.email) &&
+             data.currentModule is number;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.moduleId is number &&
+             data.score is number;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /modules/{moduleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow create: if isAuthenticated() && isValidQuizAttempt(request.resource.data);
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    match /userModules/{uid}/personalized/{moduleId} {
+      allow read, write: if isOwner(uid);
+    }
+
+    match /{path=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
